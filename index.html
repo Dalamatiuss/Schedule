@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dalamatius • Locked In</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --tw-color-primary: #10b981;
+        }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        .tailwind-ready {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .timeline-line {
+            position: absolute;
+            left: 50px;
+            top: 40px;
+            bottom: 20px;
+            width: 4px;
+            background: linear-gradient(to bottom, #10b981, #22d3ee);
+            border-radius: 9999px;
+            z-index: 0;
+        }
+        
+        .schedule-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .schedule-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 25px 25px 0 -10px rgb(16 185 129);
+        }
+        
+        .day-pill {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .header-gradient {
+            background: linear-gradient(90deg, #0f172a, #1e2937);
+        }
+    </style>
+</head>
+<body class="tailwind-ready bg-slate-950 text-slate-100 min-h-screen pb-16">
+    <!-- HEADER -->
+    <div class="header-gradient border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-8 py-6 flex items-center justify-between">
+            <!-- Left: Name + Icon -->
+            <div class="flex items-center gap-x-4">
+                <div class="w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl shadow-inner">
+                    <i class="fa-solid fa-dumbbell"></i>
+                </div>
+                <div>
+                    <h1 class="title-font text-4xl font-semibold tracking-tighter">Dalamatius</h1>
+                    <p class="text-emerald-400 text-sm font-medium tracking-[2px] uppercase">LOCKED IN • 24HR DISCIPLINE</p>
+                </div>
+            </div>
+            
+            <!-- Title -->
+            <div class="text-center">
+                <div class="inline-flex items-center gap-x-3 bg-slate-900 text-white px-8 py-3 rounded-3xl shadow-2xl border border-slate-700">
+                    <i class="fa-solid fa-clock text-2xl text-emerald-400"></i>
+                    <h2 class="title-font text-3xl font-semibold tracking-tighter">MY DAILY SCHEDULE</h2>
+                    <span class="px-4 py-1 bg-emerald-500 text-white text-xs font-bold rounded-2xl">24 HOUR CLOCK</span>
+                </div>
+            </div>
+            
+            <!-- Right: Motivation + Date -->
+            <div class="flex items-center gap-x-6">
+                <div class="text-right">
+                    <p class="text-slate-400 text-sm">Built for growth</p>
+                    <p class="text-emerald-400 font-medium">Math • Bio • Earth • Money Psychology • Strength</p>
+                </div>
+                <div class="w-10 h-10 bg-slate-800 rounded-2xl flex items-center justify-center text-2xl border border-emerald-500/30">
+                    <i class="fa-solid fa-mountain-city"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Day selector -->
+        <div class="max-w-7xl mx-auto px-8 pb-6">
+            <div class="flex flex-wrap gap-2 justify-center" id="day-selector">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-8 pt-10">
+        
+        <!-- Current day banner -->
+        <div id="current-day-banner" class="mb-10 bg-slate-900 border border-emerald-500/30 rounded-3xl p-6 flex items-center justify-between shadow-2xl">
+            <div class="flex items-center gap-x-4">
+                <div id="day-icon" class="text-4xl"></div>
+                <div>
+                    <p class="uppercase text-emerald-400 text-xs font-bold tracking-widest" id="today-label">TODAY'S FOCUS</p>
+                    <h3 id="selected-day-name" class="title-font text-4xl font-semibold">Monday • Regular Workday</h3>
+                </div>
+            </div>
+            <div class="flex items-center gap-x-8 text-sm">
+                <div class="flex items-center gap-x-2">
+                    <i class="fa-solid fa-bicycle text-emerald-400"></i>
+                    <span id="cycling-note" class="font-medium">Cycling: Alternate days (skip one, go next)</span>
+                </div>
+                <a onclick="copySchedule()" 
+                   class="flex items-center gap-x-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-semibold text-sm">
+                    <i class="fa-solid fa-copy"></i>
+                    COPY TO CLIPBOARD
+                </a>
+            </div>
+        </div>
+
+        <!-- Timeline Container -->
+        <div id="timeline-container" class="relative bg-slate-900 rounded-3xl p-10 shadow-2xl border border-slate-800">
+            
+            <!-- Timeline vertical line -->
+            <div id="timeline-line" class="timeline-line hidden md:block"></div>
+            
+            <!-- Schedule items populated by JS -->
+            <div id="timeline" class="space-y-12 relative z-10"></div>
+            
+            <!-- Empty state for rest/off days -->
+            <div id="empty-state" class="hidden text-center py-20">
+                <div class="mx-auto w-24 h-24 flex items-center justify-center text-6xl mb-6 opacity-30">
+                    <i class="fa-solid fa-sun"></i>
+                </div>
+                <h3 class="text-3xl title-font mb-2">No rigid schedule today</h3>
+                <p class="text-slate-400 max-w-md mx-auto">Recover. Recharge. Come back stronger tomorrow.</p>
+            </div>
+        </div>
+
+        <!-- Legend / Quick info -->
+        <div class="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 flex items-center gap-x-4">
+                <i class="fa-solid fa-graduation-cap text-violet-400 text-2xl"></i>
+                <div>
+                    <p class="font-semibold">5 hours learning</p>
+                    <p class="text-slate-400 text-xs">Math • Biology • Earth • Money Psychology</p>
+                </div>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 flex items-center gap-x-4">
+                <i class="fa-solid fa-dumbbell text-orange-400 text-2xl"></i>
+                <div>
+                    <p class="font-semibold">1.5 hours workout</p>
+                    <p class="text-slate-400 text-xs">Starts sharp at 15:30</p>
+                </div>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 flex items-center gap-x-4">
+                <i class="fa-solid fa-laptop text-sky-400 text-2xl"></i>
+                <div>
+                    <p class="font-semibold">18:00 – 22:00</p>
+                    <p class="text-slate-400 text-xs">Chill + online time</p>
+                </div>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 flex items-center gap-x-4">
+                <i class="fa-solid fa-bed text-slate-400 text-2xl"></i>
+                <div>
+                    <p class="font-semibold">23:30 sleep</p>
+                    <p class="text-slate-400 text-xs">7 hours • Back up at 06:30</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exceptions note -->
+        <div class="mt-12 max-w-2xl mx-auto text-center text-slate-400 text-sm bg-slate-900/50 border border-dashed border-slate-700 rounded-3xl px-8 py-6">
+            <i class="fa-solid fa-info-circle mr-2"></i>
+            Wednesday = OFF DAY (full cycling focus)<br>
+            Sunday = REST DAY (full recovery, no schedule)<br>
+            All other days follow the exact same locked-in rhythm above.
+        </div>
+    </div>
+
+    <script>
+        // Tailwind CDN initialization
+        function initializeTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return {
+                        content: [],
+                        theme: {
+                            extend: {},
+                        },
+                        plugins: [],
+                        ...userConfig,
+                    }
+                },
+                theme: {
+                    extend: {},
+                },
+            }
+        }
+        
+        // Schedule data
+        const regularSchedule = [
+            {
+                time: "06:30 — 06:40",
+                activity: "Wake up + 10 min Bible Study",
+                icon: "fa-book-open",
+                color: "emerald"
+            },
+            {
+                time: "06:40 — 07:40",
+                activity: "Cycling Ride (alternate days — skip one, go next)",
+                icon: "fa-bicycle",
+                color: "emerald"
+            },
+            {
+                time: "07:40 — 08:00",
+                activity: "Shower + Get ready",
+                icon: "fa-shower",
+                color: "emerald"
+            },
+            {
+                time: "08:00 — 10:00",
+                activity: "Work — Finish up tasks",
+                icon: "fa-briefcase",
+                color: "indigo"
+            },
+            {
+                time: "10:00 — 11:00",
+                activity: "Learning Session 1 — Mathematics",
+                icon: "fa-calculator",
+                color: "violet"
+            },
+            {
+                time: "11:00 — 12:00",
+                activity: "Learning Session 2 — Biology",
+                icon: "fa-dna",
+                color: "violet"
+            },
+            {
+                time: "12:00 — 13:00",
+                activity: "Learning Session 3 — Earth Sciences",
+                icon: "fa-globe",
+                color: "violet"
+            },
+            {
+                time: "13:00 — 13:30",
+                activity: "Short break",
+                icon: "fa-coffee",
+                color: "amber"
+            },
+            {
+                time: "13:30 — 14:30",
+                activity: "Learning Session 4 — Money Psychology",
+                icon: "fa-chart-line",
+                color: "violet"
+            },
+            {
+                time: "14:30 — 15:30",
+                activity: "Learning Session 5 — Earth Sciences (deeper dive)",
+                icon: "fa-globe",
+                color: "violet"
+            },
+            {
+                time: "15:30 — 17:00",
+                activity: "Workout Session (1.5 hrs)",
+                icon: "fa-dumbbell",
+                color: "orange"
+            },
+            {
+                time: "17:00 — 18:00",
+                activity: "Post-workout meal",
+                icon: "fa-utensils",
+                color: "amber"
+            },
+            {
+                time: "18:00 — 22:00",
+                activity: "Chilling + being online",
+                icon: "fa-laptop",
+                color: "sky"
+            },
+            {
+                time: "22:00 — 23:30",
+                activity: "Go home + wind down",
+                icon: "fa-house",
+                color: "slate"
+            },
+            {
+                time: "23:30 — 06:30",
+                activity: "Sleep (7 hours)",
+                icon: "fa-bed",
+                color: "slate"
+            }
+        ]
+
+        const wednesdaySchedule = [
+            {
+                time: "06:30 — 09:30",
+                activity: "Extended cycling ride + Bible Study",
+                icon: "fa-bicycle",
+                color: "emerald"
+            },
+            {
+                time: "09:30 — 12:00",
+                activity: "Shower + Recovery time",
+                icon: "fa-shower",
+                color: "emerald"
+            },
+            {
+                time: "12:00 — 18:00",
+                activity: "Off-day freedom — personal projects / rest",
+                icon: "fa-sun",
+                color: "amber"
+            },
+            {
+                time: "18:00 — 22:00",
+                activity: "Chilling + being online",
+                icon: "fa-laptop",
+                color: "sky"
+            },
+            {
+                time: "22:00 — 23:30",
+                activity: "Go home + wind down",
+                icon: "fa-house",
+                color: "slate"
+            },
+            {
+                time: "23:30 — 06:30",
+                activity: "Sleep (7 hours)",
+                icon: "fa-bed",
+                color: "slate"
+            }
+        ]
+
+        const sundaySchedule = [
+            {
+                time: "08:00 — 12:00",
+                activity: "Sleep in + full rest",
+                icon: "fa-bed",
+                color: "slate"
+            },
+            {
+                time: "12:00 — 18:00",
+                activity: "Sunday rest day — recovery & recharge",
+                icon: "fa-heart",
+                color: "rose"
+            },
+            {
+                time: "18:00 — 22:00",
+                activity: "Light chilling + being online",
+                icon: "fa-laptop",
+                color: "sky"
+            },
+            {
+                time: "22:00 — 23:30",
+                activity: "Wind down",
+                icon: "fa-house",
+                color: "slate"
+            },
+            {
+                time: "23:30 — 08:00",
+                activity: "Sleep (8+ hours)",
+                icon: "fa-bed",
+                color: "slate"
+            }
+        ]
+
+        // Day mapping
+        const days = [
+            { key: "monday", name: "Monday", type: "regular", icon: "fa-briefcase" },
+            { key: "tuesday", name: "Tuesday", type: "regular", icon: "fa-briefcase" },
+            { key: "wednesday", name: "Wednesday", type: "off", icon: "fa-sun" },
+            { key: "thursday", name: "Thursday", type: "regular", icon: "fa-briefcase" },
+            { key: "friday", name: "Friday", type: "regular", icon: "fa-briefcase" },
+            { key: "saturday", name: "Saturday", type: "regular", icon: "fa-briefcase" },
+            { key: "sunday", name: "Sunday", type: "rest", icon: "fa-heart" }
+        ]
+
+        // Render timeline
+        function renderTimeline(schedule, isSpecial = false) {
+            const container = document.getElementById("timeline")
+            container.innerHTML = ""
+            
+            if (isSpecial) {
+                document.getElementById("timeline-line").classList.add("hidden")
+            } else {
+                document.getElementById("timeline-line").classList.remove("hidden")
+            }
+            
+            schedule.forEach((item, index) => {
+                const div = document.createElement("div")
+                div.className = `flex gap-8 items-start schedule-card`
+                
+                div.innerHTML = `
+                <div class="w-28 flex-shrink-0 pt-1 text-right font-mono text-lg font-semibold text-${item.color}-400">
+                    ${item.time}
+                </div>
+                
+                <!-- Dot + line -->
+                <div class="flex flex-col items-center relative z-10">
+                    <div class="w-10 h-10 bg-slate-900 border-4 border-${item.color}-400 rounded-2xl flex items-center justify-center text-2xl text-${item.color}-400 shadow-xl">
+                        <i class="fa-solid ${item.icon}"></i>
+                    </div>
+                    ${index < schedule.length - 1 ? 
+                    `<div class="w-1 h-12 bg-gradient-to-b from-${item.color}-400 to-transparent mt-1"></div>` : ''}
+                </div>
+                
+                <!-- Content card -->
+                <div class="flex-1 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 rounded-3xl px-8 py-6">
+                    <h4 class="font-semibold text-2xl mb-1">${item.activity}</h4>
+                    <p class="text-slate-400 text-sm">Discipline in motion</p>
+                </div>`
+                
+                container.appendChild(div)
+            })
+        }
+
+        // Render day pills
+        function renderDaySelector() {
+            const container = document.getElementById("day-selector")
+            container.innerHTML = ""
+            
+            days.forEach(day => {
+                const isRegular = day.type === "regular"
+                const pill = document.createElement("button")
+                pill.className = `day-pill px-7 py-3 rounded-3xl font-medium flex items-center gap-x-3 text-base shadow-inner border ${isRegular ? 'bg-emerald-600 border-emerald-400 text-white' : day.type === 'off' ? 'bg-amber-600 border-amber-400 text-white' : 'bg-slate-700 border-slate-400 text-slate-200'}`
+                pill.innerHTML = `
+                    <i class="fa-solid ${day.icon}"></i>
+                    <span>${day.name}</span>
+                `
+                pill.onclick = () => selectDay(day)
+                container.appendChild(pill)
+            })
+        }
+
+        // Select a day and update everything
+        function selectDay(day) {
+            // Update banner
+            document.getElementById("selected-day-name").innerHTML = `${day.name} • ${day.type === 'regular' ? 'Regular Workday' : day.type === 'off' ? 'OFF DAY' : 'REST DAY'}`
+            
+            const bannerIcon = document.getElementById("day-icon")
+            bannerIcon.innerHTML = `<i class="fa-solid ${day.icon}"></i>`
+            
+            // Update cycling note visibility
+            const cyclingNote = document.getElementById("cycling-note")
+            if (day.type === "regular") {
+                cyclingNote.style.display = "flex"
+            } else if (day.key === "wednesday") {
+                cyclingNote.innerHTML = `<i class="fa-solid fa-bicycle text-emerald-400"></i><span class="font-medium">Cycling: Full focus today</span>`
+                cyclingNote.style.display = "flex"
+            } else {
+                cyclingNote.style.display = "none"
+            }
+            
+            // Render correct schedule
+            const container = document.getElementById("timeline")
+            const empty = document.getElementById("empty-state")
+            
+            if (day.type === "regular") {
+                empty.classList.add("hidden")
+                container.classList.remove("hidden")
+                renderTimeline(regularSchedule)
+            } 
+            else if (day.type === "off") {
+                empty.classList.add("hidden")
+                container.classList.remove("hidden")
+                renderTimeline(wednesdaySchedule, true)
+            } 
+            else if (day.type === "rest") {
+                container.classList.add("hidden")
+                empty.classList.remove("hidden")
+                // Still show a minimal timeline for Sunday
+                renderTimeline(sundaySchedule, true)
+            }
+            
+            // Highlight active pill
+            document.querySelectorAll(".day-pill").forEach(p => p.classList.remove("ring-2", "ring-offset-4", "ring-emerald-400"))
+            // The clicked one gets highlighted automatically by user interaction
+        }
+
+        // Copy schedule to clipboard (simple text version)
+        function copySchedule() {
+            const text = `Dalamatius Locked-In Schedule\n\n` +
+                `06:30–06:40 Bible Study\n` +
+                `06:40–07:40 Cycling (alternate)\n` +
+                `07:40–08:00 Shower & ready\n` +
+                `08:00–10:00 Work\n` +
+                `10:00–15:30 5hrs Learning (Math • Bio • Earth • Money Psychology)\n` +
+                `15:30–17:00 Workout\n` +
+                `17:00–18:00 Meal\n` +
+                `18:00–22:00 Chill + online\n` +
+                `22:00 Go home\n` +
+                `23:30 Sleep\n\n` +
+                `Wednesday = OFF (cycling day)\n` +
+                `Sunday = REST DAY`
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const btns = document.querySelectorAll('a[onclick="copySchedule()"]')
+                if (btns.length) {
+                    const original = btns[0].innerHTML
+                    btns[0].innerHTML = `<i class="fa-solid fa-check"></i> COPIED!`
+                    setTimeout(() => {
+                        btns[0].innerHTML = original
+                    }, 2000)
+                }
+            })
+        }
+
+        // Initialize everything
+        function init() {
+            initializeTailwind().config()
+            renderDaySelector()
+            
+            // Default to Monday (regular day)
+            const defaultDay = days[0]
+            selectDay(defaultDay)
+            
+            console.log('%c✅ Dalamatius schedule website ready. Stay locked in brother!', 'color:#10b981; font-family:monospace; font-size:13px')
+        }
+        
+        window.onload = init
+    </script>
+</body>
+</html>
